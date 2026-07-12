@@ -41,62 +41,115 @@ Alpha Vantage API
         │
         ▼
 app.py 显示网页
+
+两个主要操作：
+
+1. Fetch / Refresh Data
+   调用 Alpha Vantage，并把结果保存到本地。
+
+2. Analyze Saved Data
+   读取本地数据并运行分析，不调用 Alpha Vantage。
 """
 
 import streamlit as st
-# Streamlit：负责网页前端。
 
+from analysis.fundamental import analyze_fundamentals
 from collectors.alpha import get_stock_data
-# 从 Data Collector 导入获取股票数据的函数。
+from utils.storage import load_stock_data, save_stock_data
 
-
-# ==============================
-# 页面标题
-# ==============================
 
 st.title("AI Equity Research Assistant")
 
-
-# ==============================
-# 用户输入股票代码
-# ==============================
-
 ticker = st.text_input(
     "Stock Ticker",
-    "AAPL"
+    "AAPL",
 )
 
-# text_input 会返回用户输入的字符串。
-# 默认值设为 AAPL。
+ticker = ticker.upper().strip()
+
+
+# 两个按钮并排显示
+fetch_column, analyze_column = st.columns(2)
+
+
+with fetch_column:
+    fetch_clicked = st.button(
+        "Fetch / Refresh Data",
+        use_container_width=True,
+    )
+
+
+with analyze_column:
+    analyze_clicked = st.button(
+        "Analyze Saved Data",
+        use_container_width=True,
+    )
 
 
 # ==============================
-# 点击按钮开始分析
+# 按钮一：重新请求并保存数据
 # ==============================
 
-if st.button("Analyze"):
-
+if fetch_clicked:
     try:
+        if not ticker:
+            raise ValueError("请输入股票代码。")
 
-        # 清理用户输入：
-        # upper() -> 全部转大写
-        # strip() -> 去除首尾空格
-        ticker = ticker.upper().strip()
+        with st.spinner("正在从 Alpha Vantage 获取数据..."):
+            stock_data = get_stock_data(ticker)
 
-        # 调用 Alpha Collector 获取数据
-        info = get_stock_data(ticker)
+        file_path = save_stock_data(
+            ticker,
+            stock_data,
+        )
 
-        # 显示返回的数据
-        st.write(info)
+        st.success(
+            f"{ticker} 数据获取成功，并已保存到 {file_path.name}"
+        )
 
-    except Exception as e:
+        st.subheader("Fetched Data")
+        st.write(stock_data)
 
-        # 如果 API 请求失败
-        st.error("Alpha Vantage 数据获取失败。")
+    except Exception as error:
+        st.error("股票数据获取失败。")
+        st.exception(error)
 
-        # 开发阶段显示详细错误
-        st.write(e)
 
-        # 产品正式上线后：
-        # 可以删除 st.write(e)
-        # 避免用户看到内部错误信息。
+# ==============================
+# 按钮二：读取本地数据并分析
+# ==============================
+
+if analyze_clicked:
+    try:
+        if not ticker:
+            raise ValueError("请输入股票代码。")
+
+        saved_record = load_stock_data(ticker)
+
+        if saved_record is None:
+            st.warning(
+                f"没有找到 {ticker} 的本地数据，"
+                "请先点击 Fetch / Refresh Data。"
+            )
+
+        else:
+            stock_data = saved_record["data"]
+            fetched_at = saved_record["fetched_at"]
+
+            analysis_result = analyze_fundamentals(
+                stock_data
+            )
+
+            st.caption(
+                f"本地数据获取时间：{fetched_at}"
+            )
+
+            st.subheader("Fundamental Analysis")
+            st.write(analysis_result)
+
+            with st.expander("查看保存的原始数据"):
+                st.write(stock_data)
+
+    except Exception as error:
+        st.error("基本面分析失败。")
+        st.exception(error)
