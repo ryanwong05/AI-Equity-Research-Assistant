@@ -53,7 +53,7 @@ app.py 显示网页
 
 import streamlit as st
 
-from analysis.fundamental import analyze_fundamentals
+from analysis.fundamental import analyze_fundamental
 from collectors.alpha import get_stock_data
 from utils.storage import load_stock_data, save_stock_data
 
@@ -136,7 +136,7 @@ if analyze_clicked:
             stock_data = saved_record["data"]
             fetched_at = saved_record["fetched_at"]
 
-            analysis_result = analyze_fundamentals(
+            analysis_result = analyze_fundamental(
                 stock_data
             )
 
@@ -145,7 +145,12 @@ if analyze_clicked:
             )
 
             st.subheader("Fundamental Analysis")
+            # st.write 会把整个字典一次性展示
             st.write(analysis_result)
+
+            st.subheader("Analysis Summary")
+            # 只有markdown 会用文本格式展示它，\n\n 会变成真正的分段
+            st.markdown(analysis_result["summary"])
 
             with st.expander("查看保存的原始数据"):
                 st.write(stock_data)

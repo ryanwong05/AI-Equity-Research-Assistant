@@ -369,7 +369,83 @@ Yahoo 官方限流。
 - Finnhub
 - Polygon
 
+
 # 2026-07-10
 1. venv：管理这个项目安装了哪些 Python 库（比如 requests、streamlit、alpha_vantage）。
 2. .env：管理这个项目的配置和秘密信息（API Key、密码等）。
 3. requirements.txt：记录这个项目依赖了哪些 Python 库，方便别人一键安装。
+
+## Progress
+
+Today I built the basic framework for the AI Equity Research Assistant.
+
+The project now includes three main components:
+
+1. **Company Data Storage**
+   - Created a local data storage structure for saving company fundamental data.
+   - Added support for storing previously fetched data so that analysis can be repeated without consuming additional API requests.
+   - Separated data fetching from data analysis.
+
+2. **Fundamental Analysis**
+   - Built the initial `fundamental.py` module.
+   - Added functions for cleaning and converting raw financial data.
+   - Created the basic framework for evaluating valuation, profitability, growth, debt, and return on equity.
+   - Prepared the analysis module to work with locally saved company data.
+
+3. **News Collector**
+   - Created the initial news collector structure.
+   - Added a recurring collection cycle that can run automatically at a configurable interval.
+   - Added local SQLite storage for collected news.
+   - Implemented URL-based deduplication to prevent the same article from being saved repeatedly.
+   - Tested GDELT as an initial news source, but found that broad company searches were unstable and frequently exceeded the server-side query time limit.
+   - Decided to keep the collector architecture while replacing GDELT with a more reliable news source such as Google News RSS.
+
+## Current Project Structure
+
+```text
+Data Source
+    ↓
+Collector / Fetcher
+    ↓
+Local Storage
+    ↓
+Fundamental or News Analysis
+    ↓
+Streamlit Interface
+```
+
+
+# 2026-07-11
+
+### Progress
+
+Today I updated and improved the fundamental analysis module.
+
+### Fundamental Analysis Updates
+
+- Refined the structure of `fundamental.py`.
+- Improved the handling of missing, invalid, and differently formatted financial data.
+- Updated the data cleaning process so values can be converted into a consistent numerical format before analysis.
+- Improved the logic used to evaluate:
+  - Valuation
+  - Profitability
+  - Revenue growth
+  - Debt levels
+  - Return on equity
+- Made the analysis output clearer and easier to connect to the Streamlit interface.
+- Continued separating raw company data from the analysis logic so the same saved data can be analyzed repeatedly without making another API request.
+
+### Core of the Fundamental Analysis Module
+
+The core of the module is to transform raw financial data into a consistent and explainable analysis result.
+
+The process has three main stages:
+
+```
+text
+Raw company data
+    ↓
+Clean and normalize each financial value
+    ↓
+Apply analysis rules and generate explanations
+```

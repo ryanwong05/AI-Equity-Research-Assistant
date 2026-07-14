@@ -128,10 +128,10 @@ def analyze_valuation(data: dict[str, Any]) -> dict[str, Any]:
     - P/S
     """
 
-    pe = safe_float(data.get("PERatio"))
-    peg = safe_float(data.get("PEGRatio"))
-    pb = safe_float(data.get("PriceToBookRatio"))
-    ps = safe_float(data.get("PriceToSalesRatioTTM"))
+    pe = safe_float(data.get("pe_ratio"))
+    peg = safe_float(data.get("peg_ratio"))
+    pb = safe_float(data.get("price_to_book"))
+    ps = safe_float(data.get("price_to_sales"))
 
     score_parts: list[float] = []
     reasons: list[str] = []
@@ -309,11 +309,11 @@ def analyze_growth(data: dict[str, Any]) -> dict[str, Any]:
     """
 
     revenue_growth = to_percent(
-        data.get("QuarterlyRevenueGrowthYOY")
+        data.get("quarterly_revenue_growth")
     )
 
     earnings_growth = to_percent(
-        data.get("QuarterlyEarningsGrowthYOY")
+        data.get("quarterly_earnings_growth")
     )
 
     score_parts: list[float] = []
@@ -432,10 +432,10 @@ def analyze_profitability(data: dict[str, Any]) -> dict[str, Any]:
     - ReturnOnAssetsTTM
     """
 
-    profit_margin = to_percent(data.get("ProfitMargin"))
-    operating_margin = to_percent(data.get("OperatingMarginTTM"))
-    roe = to_percent(data.get("ReturnOnEquityTTM"))
-    roa = to_percent(data.get("ReturnOnAssetsTTM"))
+    profit_margin = to_percent(data.get("profit_margin"))
+    operating_margin = to_percent(data.get("operating_margin"))
+    roe = to_percent(data.get("return_on_equity"))
+    roa = to_percent(data.get("return_on_assets"))
 
     score_parts: list[float] = []
     reasons: list[str] = []
@@ -628,9 +628,9 @@ def analyze_financial_health(
     这个模块暂时属于 MVP 简化版本。
     """
 
-    market_cap = safe_float(data.get("MarketCapitalization"))
-    dividend_yield = to_percent(data.get("DividendYield"))
-    beta = safe_float(data.get("Beta"))
+    market_cap = safe_float(data.get("market_cap"))
+    dividend_yield = to_percent(data.get("dividend_yield"))
+    beta = safe_float(data.get("beta"))
 
     score_parts: list[float] = []
     reasons: list[str] = []
@@ -925,27 +925,18 @@ def build_summary(
 # 主分析函数
 # ============================================================
 
-def analyze_fundamentals(
-    data: dict[str, Any]
-) -> dict[str, Any]:
-    """
-    基本面分析主函数。
+def analyze_fundamental(data):
+    # 如果传入的是完整缓存数据，就取 overview；
+    # 如果传入的本身已经是 overview，就直接使用。
+    overview = data.get("overview", data)
 
-    参数：
-        data:
-            Alpha Vantage Company Overview 返回的字典。
+    symbol = overview.get("symbol", "Unknown")
+    company_name = overview.get("name", symbol)
 
-    返回：
-        完整的基本面分析结果。
-    """
-
-    symbol = data.get("Symbol", "Unknown")
-    company_name = data.get("Name", symbol)
-
-    valuation = analyze_valuation(data)
-    growth = analyze_growth(data)
-    profitability = analyze_profitability(data)
-    financial_health = analyze_financial_health(data)
+    valuation = analyze_valuation(overview)
+    growth = analyze_growth(overview)
+    profitability = analyze_profitability(overview)
+    financial_health = analyze_financial_health(overview)
 
     # 权重设置
     weights = {
